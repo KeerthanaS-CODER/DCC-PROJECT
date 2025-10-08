@@ -1,41 +1,69 @@
-from flask import Flask, render_template, request, redirect
-from pymongo import MongoClient
-from bson import ObjectId
-import os
+from flask import Flask, render_template, request, redirect, url_for
+from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
 
-# MongoDB Atlas connection (use environment variable on Render)
-client = MongoClient(os.environ.get("mongodb+srv://keerthikms1047:r.8y9ZAAG2ts%40hx@cluster0.3xiqy.mongodb.net/"))
-db = client['complaint_db']
-complaints = db['complaints']
+# SQLite Database
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///complaints.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+db = SQLAlchemy(app)
+
+# Complaint Model
+class Complaint(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100))
+    description = db.Column(db.String(500))
+    location = db.Column(db.String(100))
+    status = db.Column(db.String(50), default="Pending")
+
+# Create tables
+with app.app_context():
+    db.create_all()
+
+# Home page - list complaints and submission form
 @app.route('/')
 def home():
-    all_complaints = list(complaints.find())
-    return render_template('index.html', complaints=all_complaints)
+    complaints = Complaint.query.all()
+    return render_template('index.html', complaints=complaints)
 
+# Submit a new complaint
 @app.route('/submit', methods=['POST'])
 def submit():
+    title = request.form['title']
     description = request.form['description']
     location = request.form['location']
-    complaints.insert_one({
-        'description': description,
-        'location': location,
-        'status': "Pending"
-    })
-    return redirect('/')
 
+    new_complaint = Complaint(title=title, description=description, location=location)
+    db.session.add(new_complaint)
+    db.session.commit()
+
+    return redirect(url_for('home'))
+
+# Admin panel - view all complaints
 @app.route('/admin')
 def admin():
-    all_complaints = list(complaints.find())
-    return render_template('admin.html', complaints=all_complaints)
+    complaints = Complaint.query.all()
+    return render_template('admin.html', complaints=complaints)
 
-@app.route('/update_status/<id>', methods=['POST'])
+# Update complaint status
+@app.route('/update_status/<int:id>', methods=['POST'])
 def update_status(id):
-    new_status = request.form['status']
-    complaints.update_one({'_id': ObjectId(id)}, {'$set': {'status': new_status}})
-    return redirect('/admin')
+    complaint = Complaint.query.get(id)
+    if complaint:
+        new_status = request.form['status']
+        complaint.status = new_status
+        db.session.commit()
+    return redirect(url_for('admin'))
+
+# Optional: mark as resolved directly (used in index.html table button)
+@app.route('/update/<int:id>')
+def update(id):
+    complaint = Complaint.query.get(id)
+    if complaint:
+        complaint.status = "Resolved"
+        db.session.commit()
+    return redirect(url_for('home'))
 
 if __name__ == '__main__':
     app.run(debug=True)
