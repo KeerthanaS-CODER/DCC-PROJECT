@@ -15,19 +15,17 @@ class Complaint(db.Model):
     title = db.Column(db.String(100))
     description = db.Column(db.String(500))
     location = db.Column(db.String(100))
-    status = db.Column(db.String(50), default="Pending")
+    status = db.Column(db.String(50), default="Pending")  # Pending by default
 
-# Create tables
 with app.app_context():
     db.create_all()
 
-# Home page - list complaints and submission form
+# ----- User Side -----
 @app.route('/')
 def home():
     complaints = Complaint.query.all()
     return render_template('index.html', complaints=complaints)
 
-# Submit a new complaint
 @app.route('/submit', methods=['POST'])
 def submit():
     title = request.form['title']
@@ -40,23 +38,7 @@ def submit():
 
     return redirect(url_for('home'))
 
-# Admin panel - view all complaints
-@app.route('/admin')
-def admin():
-    complaints = Complaint.query.all()
-    return render_template('admin.html', complaints=complaints)
-
-# Update complaint status
-@app.route('/update_status/<int:id>', methods=['POST'])
-def update_status(id):
-    complaint = Complaint.query.get(id)
-    if complaint:
-        new_status = request.form['status']
-        complaint.status = new_status
-        db.session.commit()
-    return redirect(url_for('admin'))
-
-# Optional: mark as resolved directly (used in index.html table button)
+# Optional: quick mark resolved button
 @app.route('/update/<int:id>')
 def update(id):
     complaint = Complaint.query.get(id)
@@ -64,6 +46,21 @@ def update(id):
         complaint.status = "Resolved"
         db.session.commit()
     return redirect(url_for('home'))
+
+# ----- Admin Side -----
+@app.route('/admin')
+def admin():
+    complaints = Complaint.query.all()
+    return render_template('admin.html', complaints=complaints)
+
+@app.route('/update_status/<int:id>', methods=['POST'])
+def update_status(id):
+    complaint = Complaint.query.get(id)
+    if complaint:
+        new_status = request.form['status']  # Pending, In Progress, Resolved
+        complaint.status = new_status
+        db.session.commit()
+    return redirect(url_for('admin'))
 
 if __name__ == '__main__':
     app.run(debug=True)
