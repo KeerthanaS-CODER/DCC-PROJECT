@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>Admin Dashboard</h1>
+
+    <ul>
+      {% for c in complaints %}
+      <li>
+        <b>{{ c.description }}</b><br>
+        📍 {{ c.location }}<br>
+        🟢 Current Status: <b>{{ c.status }}</b><br><br>
+
+        <form action="/update_status/{{ c._id }}" method="POST">
+          <select name="status" required>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+          <button type="submit">Update</button>
+        </form>
+      </li>
+      {% else %}
+      <p>No complaints found.</p>
+      {% endfor %}
+    </ul>
+
+    <a href="/"><button>Back to Home</button></a>
+  </div>
+</body>
+</html>
