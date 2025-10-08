@@ -3,3 +3,4 @@ pymongo
 dnspython
 gunicorn
 flask_sqlalchemy
+werkzeug
